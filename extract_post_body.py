@@ -11,6 +11,8 @@ from bs4 import BeautifulSoup
 import time
 import sys
 
+from config import BASE_URL, USER_AGENT, SELENIUM_SETTINGS
+
 def extract_post_body(post_url):
     print(f"🌐 EXTRACTING BODY FROM LEETCODE POST")
     print(f"📍 URL: {post_url}")
@@ -18,10 +20,10 @@ def extract_post_body(post_url):
     
     # Setup Chrome options
     chrome_options = Options()
-    chrome_options.add_argument("--headless")
+    chrome_options.add_argument("--headless" if SELENIUM_SETTINGS["headless"] else "")
     chrome_options.add_argument("--no-sandbox")
     chrome_options.add_argument("--disable-dev-shm-usage")
-    chrome_options.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
+    chrome_options.add_argument(f"--user-agent={USER_AGENT}")
     
     driver = webdriver.Chrome(options=chrome_options)
     
@@ -189,10 +191,10 @@ def main():
         print("❌ No URL provided")
         return
     
-    if not post_url.startswith('http'):
-        post_url = 'https://leetcode.com' + post_url if post_url.startswith('/') else 'https://leetcode.com/discuss/' + post_url
-    
-    extract_post_body(post_url)
+        if not post_url.startswith('http'):
+            post_url = BASE_URL + post_url if post_url.startswith('/') else f"{BASE_URL}/discuss/" + post_url
+        
+        extract_post_body(post_url)
 
 if __name__ == "__main__":
     main()

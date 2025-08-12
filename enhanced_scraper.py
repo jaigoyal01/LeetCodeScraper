@@ -11,7 +11,10 @@ from bs4 import BeautifulSoup
 import time
 import pandas as pd
 from datetime import datetime
-import json
+import re
+
+from config import DISCUSS_URL, SELENIUM_SETTINGS, USER_AGENT, OUTPUT_DIR
+from utils import setup_output_directory, save_to_json, save_to_excel, generate_filename
 
 class EnhancedLeetCodeScraper:
     def __init__(self):
@@ -20,13 +23,13 @@ class EnhancedLeetCodeScraper:
     def setup_driver(self):
         """Setup Chrome driver with options"""
         chrome_options = Options()
-        chrome_options.add_argument("--headless")
+        chrome_options.add_argument("--headless" if SELENIUM_SETTINGS["headless"] else "")
         chrome_options.add_argument("--no-sandbox")
         chrome_options.add_argument("--disable-dev-shm-usage")
-        chrome_options.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36")
+        chrome_options.add_argument(f"--user-agent={USER_AGENT}")
         
         self.driver = webdriver.Chrome(options=chrome_options)
-        self.wait = WebDriverWait(self.driver, 20)
+        self.wait = WebDriverWait(self.driver, SELENIUM_SETTINGS["wait_timeout"])
     
     def extract_post_list(self, max_posts=10):
         """Extract post list from discussions page"""
@@ -35,11 +38,11 @@ class EnhancedLeetCodeScraper:
         
         try:
             print("📡 Loading LeetCode discussions page...")
-            self.driver.get("https://leetcode.com/discuss/")
+            self.driver.get(DISCUSS_URL)
             
             # Wait for posts to load
             self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, '[data-state="closed"]')))
-            time.sleep(3)
+            time.sleep(SELENIUM_SETTINGS["page_load_delay"])
             
             # Get page source and parse
             html_content = self.driver.page_source
@@ -183,7 +186,7 @@ class EnhancedLeetCodeScraper:
                     post['content_length'] = len(post['complete_content'])
                 
                 # Add small delay between requests
-                time.sleep(1)
+                time.sleep(SELENIUM_SETTINGS["request_delay"])
                 
             except Exception as e:
                 print(f"   ❌ Error extracting content: {e}")
@@ -194,21 +197,18 @@ class EnhancedLeetCodeScraper:
     
     def save_data(self, posts_data, format='both'):
         """Save scraped data to files"""
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        setup_output_directory(OUTPUT_DIR)
         
         # Create DataFrame
         df = pd.DataFrame(posts_data)
         
         if format in ['json', 'both']:
-            json_filename = f'exported_data/complete_posts_{timestamp}.json'
-            with open(json_filename, 'w', encoding='utf-8') as f:
-                json.dump(posts_data, f, indent=2, ensure_ascii=False)
-            print(f"💾 Saved JSON: {json_filename}")
+            json_filename = f'{OUTPUT_DIR}/{generate_filename("complete_posts", "json")}'
+            save_to_json(posts_data, json_filename)
         
         if format in ['excel', 'both']:
-            excel_filename = f'exported_data/complete_posts_{timestamp}.xlsx'
-            df.to_excel(excel_filename, index=False, engine='openpyxl')
-            print(f"📊 Saved Excel: {excel_filename}")
+            excel_filename = f'{OUTPUT_DIR}/{generate_filename("complete_posts", "xlsx")}'
+            save_to_excel(posts_data, excel_filename)
         
         return df
     
