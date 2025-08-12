@@ -191,10 +191,10 @@ def main():
         print("❌ No URL provided")
         return
     
-        if not post_url.startswith('http'):
-            post_url = BASE_URL + post_url if post_url.startswith('/') else f"{BASE_URL}/discuss/" + post_url
-        
-        extract_post_body(post_url)
+    if not post_url.startswith('http'):
+        post_url = BASE_URL + post_url if post_url.startswith('/') else f"{BASE_URL}/discuss/" + post_url
+    
+    extract_post_body(post_url)
 
 if __name__ == "__main__":
     main()
