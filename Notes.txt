@@ -1,0 +1,8 @@
+A Python Environment has been configured.  
+Following is the information about the Python environment:
+1. Environment Type: VirtualEnvironment
+2. Version: 3.13.5.final.0
+
+3. Command Prefix to run Python in a terminal is: `D:/MyFolder/LeetcodeScrapper/.venv/Scripts/python.exe`
+Instead of running `Python sample.py` in the terminal, you will now run: `D:/MyFolder/LeetcodeScrapper/.venv/Scripts/python.exe sample.py`
+Similarly instead of running `Python -c "import sys;...."` in the terminal, you will now run: `D:/MyFolder/LeetcodeScrapper/.venv/Scripts/python.exe -c "import sys;...."`

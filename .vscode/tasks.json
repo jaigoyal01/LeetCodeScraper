@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Test Scraper",
+			"type": "shell",
+			"command": "D:/MyFolder/LeetcodeScrapper/.venv/Scripts/python.exe",
+			"args": [
+				"test_scraper.py"
+			],
+			"group": "build",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}
