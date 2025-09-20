@@ -17,7 +17,8 @@ from config import DISCUSS_URL, SELENIUM_SETTINGS, USER_AGENT, OUTPUT_DIR
 from utils import setup_output_directory, save_to_json, save_to_excel, generate_filename
 
 class EnhancedLeetCodeScraper:
-    def __init__(self):
+    def __init__(self, base_url=None):
+        self.base_url = base_url or DISCUSS_URL
         self.setup_driver()
         
     def setup_driver(self):
@@ -343,8 +344,8 @@ class EnhancedLeetCodeScraper:
         print("=" * 50)
         
         try:
-            print("📡 Loading LeetCode discussions page...")
-            self.driver.get(DISCUSS_URL)
+            print(f"📡 Loading LeetCode discussions page: {self.base_url}")
+            self.driver.get(self.base_url)
             
             # Wait for posts to load
             self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, '[data-state="closed"]')))

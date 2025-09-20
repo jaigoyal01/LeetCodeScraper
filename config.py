@@ -6,15 +6,9 @@ Configuration file for LeetCode Discussion Scraper
 BASE_URL = "https://leetcode.com"
 DISCUSS_URL = f"{BASE_URL}/discuss/"
 
-# Discussion Categories
-DISCUSSION_CATEGORIES = {
-    "general": f"{DISCUSS_URL}general-discussion/",
-    "interview": f"{DISCUSS_URL}interview-question/", 
-    "career": f"{DISCUSS_URL}career/",
-    "algorithms": f"{DISCUSS_URL}algorithms/",
-    "database": f"{DISCUSS_URL}database/",
-    "system_design": f"{DISCUSS_URL}system-design/"
-}
+def get_topic_url(topic_name):
+    """Generate discussion topic URL dynamically"""
+    return f"{BASE_URL}/discuss/topic/{topic_name}/"
 
 # Scraping Settings
 SELENIUM_SETTINGS = {
