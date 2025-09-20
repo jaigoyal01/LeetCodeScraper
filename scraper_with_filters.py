@@ -19,8 +19,11 @@ Examples:
   # Basic usage - scrape 10 posts
   python scraper_with_filters.py --max-posts 10
   
-  # Filter by topic
+  # Filter by single topic
   python scraper_with_filters.py --category interview-question --max-posts 20
+  
+  # Filter by multiple topics
+  python scraper_with_filters.py --categories "interview-question,career,google" --max-posts 30
   
   # Filter by custom topic
   python scraper_with_filters.py --category system-design --max-posts 15
@@ -37,11 +40,11 @@ Examples:
   # Export to specific format
   python scraper_with_filters.py --output-format json --max-posts 15
   
-  # Combine multiple filters
-  python scraper_with_filters.py --category compensation --min-views 50 --keywords "Amazon" --max-posts 10
+  # Combine multiple filters with multiple categories
+  python scraper_with_filters.py --categories "compensation,career" --min-views 50 --keywords "Amazon" --max-posts 10
   
-Note: You can use any valid LeetCode topic name with --category
-Common topics: interview-question, system-design, career, compensation, algorithms, database
+Note: You can use any valid LeetCode topic name with --category or --categories
+Common topics: interview-question, system-design, career, compensation, algorithms, database, google, amazon
         """
     )
     
@@ -52,6 +55,9 @@ Common topics: interview-question, system-design, career, compensation, algorith
     # Category filtering
     parser.add_argument('--category', type=str, default='all',
                        help='Discussion topic to scrape (e.g., interview-question, system-design, career, etc.) or "all" for main page')
+    
+    parser.add_argument('--categories', type=str,
+                       help='Comma-separated list of topics to scrape (e.g., "interview-question,career,google")')
     
     # Content filtering
     parser.add_argument('--keywords', type=str,
@@ -203,7 +209,10 @@ def main():
     # Display active filters
     print("\n📋 ACTIVE FILTERS:")
     print(f"   Max posts: {args.max_posts}")
-    print(f"   Category: {args.category}")
+    if args.categories:
+        print(f"   Categories: {args.categories}")
+    else:
+        print(f"   Category: {args.category}")
     if args.keywords:
         print(f"   Keywords: {args.keywords}")
     if args.exclude_keywords:
@@ -226,24 +235,57 @@ def main():
     print()
     
     # Initialize scraper
-    scraper_url = DISCUSS_URL  # Default to main discuss page
+    all_posts = []
     
-    # Set category URL if specified
-    if args.category != 'all':
+    # Handle multiple categories
+    if args.categories:
+        category_list = [cat.strip() for cat in args.categories.split(',')]
+        print(f"🎯 Scraping multiple topics: {', '.join(category_list)}")
+        
+        for category in category_list:
+            scraper_url = get_topic_url(category)
+            print(f"📍 Scraping: {category} ({scraper_url})")
+            
+            scraper = EnhancedLeetCodeScraper(base_url=scraper_url)
+            try:
+                # Extract fewer posts per category to respect total limit
+                posts_per_category = max(1, (args.max_posts * 3) // len(category_list))
+                category_posts = scraper.extract_post_list(posts_per_category)
+                
+                # Add category info to each post
+                for post in category_posts:
+                    post['source_category'] = category
+                
+                all_posts.extend(category_posts)
+                print(f"   ✅ Found {len(category_posts)} posts from {category}")
+                
+            except Exception as e:
+                print(f"   ❌ Error scraping {category}: {e}")
+            finally:
+                scraper.close()
+        
+        print(f"📊 Total posts from all categories: {len(all_posts)}")
+        
+    # Handle single category or all categories
+    elif args.category != 'all':
         scraper_url = get_topic_url(args.category)
         print(f"🎯 Scraping topic: {args.category}")
         print(f"📍 URL: {scraper_url}")
+        scraper = EnhancedLeetCodeScraper(base_url=scraper_url)
     else:
         print(f"🎯 Scraping all categories from main page")
-    
-    scraper = EnhancedLeetCodeScraper(base_url=scraper_url)
+        scraper = EnhancedLeetCodeScraper(base_url=DISCUSS_URL)
 
     try:
-        # Extract posts (multiply max_posts to account for filtering)
-        extraction_limit = min(args.max_posts * 3, 50)  # Get more posts to filter from
-        print(f"📡 Extracting {extraction_limit} posts for filtering...")
-        
-        posts_data = scraper.extract_post_list(extraction_limit)
+        # For multiple categories, we already have posts
+        if args.categories:
+            posts_data = all_posts
+        else:
+            # Extract posts for single category or all categories
+            extraction_limit = min(args.max_posts * 3, 50)  # Get more posts to filter from
+            print(f"📡 Extracting {extraction_limit} posts for filtering...")
+            
+            posts_data = scraper.extract_post_list(extraction_limit)
         
         if not posts_data:
             print("❌ No posts found!")
@@ -263,24 +305,24 @@ def main():
         print("=" * 60)
         
         # Extract complete content for filtered posts
-        complete_posts = []
-        for i, post in enumerate(final_posts, 1):
-            print(f"\n🔍 Processing post {i}/{len(final_posts)}: {post['title'][:50]}...")
+        try:
+            # For multi-category, create a new scraper instance for content extraction
+            if args.categories:
+                content_scraper = EnhancedLeetCodeScraper()
+                content_scraper.extract_complete_content(final_posts)
+                content_scraper.close()
+            else:
+                # For single category, use existing scraper
+                scraper.extract_complete_content(final_posts)
             
-            try:
-                complete_content = scraper.extract_complete_post_content(post['url'])
-                post['content'] = complete_content
-                post['content_length'] = len(complete_content)
-                complete_posts.append(post)
-                
-                print(f"   ✅ Extracted {len(complete_content)} characters")
-                
-            except Exception as e:
-                print(f"   ❌ Error: {e}")
-                # Still add the post but with limited content
-                post['content'] = post.get('preview_content', '')
-                post['content_length'] = len(post['content'])
-                complete_posts.append(post)
+            complete_posts = final_posts
+        except Exception as e:
+            print(f"   ❌ Error in batch content extraction: {e}")
+            # Still use the posts but with limited content
+            for post in final_posts:
+                post['complete_content'] = post.get('preview_content', '')
+                post['content_length'] = len(post['complete_content'])
+            complete_posts = final_posts
         
         # Save results
         from utils import save_to_json, save_to_excel
@@ -306,7 +348,7 @@ def main():
         print(f"\n📊 SCRAPING SUMMARY")
         print("=" * 30)
         print(f"Total posts filtered: {len(complete_posts)}")
-        print(f"Average content length: {sum(len(p.get('content', '')) for p in complete_posts) // len(complete_posts) if complete_posts else 0} characters")
+        print(f"Average content length: {sum(len(p.get('complete_content', '')) for p in complete_posts) // len(complete_posts) if complete_posts else 0} characters")
         print(f"Files saved: {len(saved_files)}")
         
         print(f"\n✅ Filtering and scraping completed successfully!")
@@ -318,7 +360,9 @@ def main():
         import traceback
         traceback.print_exc()
     finally:
-        scraper.close()
+        # Only close scraper if it was created for single category
+        if not args.categories and 'scraper' in locals():
+            scraper.close()
 
 if __name__ == "__main__":
     main()
