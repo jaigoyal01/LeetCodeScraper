@@ -84,9 +84,12 @@ temp/
 tmp/
 *.tmp
 
-# Scraped data (uncomment if you don't want to track scraped data)
-# analysis/
-# exported_data/
+# Scraped data and output files
+analysis/
+exported_data/
+
+# Debug and testing files
+debug/
 
 # Environment variables
 .env
