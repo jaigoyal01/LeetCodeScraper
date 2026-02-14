@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils import (
-    setup_output_directory, save_to_json, save_to_excel, 
+    setup_output_directory, save_to_json, save_to_excel,
     generate_filename, clean_text, format_timestamp
 )
 

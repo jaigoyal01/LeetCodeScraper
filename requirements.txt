@@ -1,9 +1,23 @@
+# Core scraping
 selenium>=4.15.0
 beautifulsoup4>=4.12.0
 pandas>=2.1.0
 lxml>=4.9.0
 webdriver-manager>=4.0.0
 openpyxl>=3.1.0
+requests>=2.31.0
+
+# Database
+supabase>=2.0.0
+python-dotenv>=1.0.0
+
+# AI/LLM
+openai>=1.0.0
+pydantic>=2.0.0
+
+# Dashboard
+streamlit>=1.30.0
+plotly>=5.0.0
 
 # Testing dependencies
 pytest>=7.4.0

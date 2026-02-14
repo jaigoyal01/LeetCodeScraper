@@ -338,26 +338,66 @@ class EnhancedLeetCodeScraper:
         
         return result
 
+    def _scroll_and_load_more(self, target_count):
+        """Scroll the page to load more posts via infinite scroll"""
+        scroll_pause = SELENIUM_SETTINGS.get("scroll_pause_time", 2)
+        max_attempts = SELENIUM_SETTINGS.get("max_scroll_attempts", 20)
+        no_change_count = 0
+        prev_count = 0
+
+        for attempt in range(max_attempts):
+            # Count current post links
+            html = self.driver.page_source
+            soup = BeautifulSoup(html, 'html.parser')
+            current_links = soup.find_all('a', href=lambda x: x and '/discuss/post/' in x)
+            current_count = len(current_links)
+
+            if current_count >= target_count:
+                print(f"   📊 Reached target: {current_count} post links found")
+                break
+
+            if current_count == prev_count:
+                no_change_count += 1
+                if no_change_count >= 3:
+                    print(f"   📊 No new posts after 3 scrolls, stopping at {current_count} links")
+                    break
+            else:
+                no_change_count = 0
+
+            prev_count = current_count
+            print(f"   📜 Scroll {attempt + 1}: {current_count} links found, scrolling for more...")
+            self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
+            time.sleep(scroll_pause)
+
+        return BeautifulSoup(self.driver.page_source, 'html.parser')
+
     def extract_post_list(self, max_posts=10):
         """Extract post list from discussions page with improved metadata extraction"""
         print(f"🌐 PHASE 1: EXTRACTING POST LIST (IMPROVED)")
         print("=" * 50)
-        
+
         try:
             print(f"📡 Loading LeetCode discussions page: {self.base_url}")
             self.driver.get(self.base_url)
-            
+
             # Wait for posts to load
             self.wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, '[data-state="closed"]')))
             time.sleep(SELENIUM_SETTINGS["page_load_delay"])
-            
+
             # Get page source and parse
             html_content = self.driver.page_source
             soup = BeautifulSoup(html_content, 'html.parser')
-            
+
             # Find all post links
             post_links = soup.find_all('a', href=lambda x: x and '/discuss/post/' in x)
-            print(f"📊 Found {len(post_links)} post links")
+            print(f"📊 Found {len(post_links)} post links on initial load")
+
+            # Scroll to load more if we need more posts than initially visible
+            if len(post_links) < max_posts:
+                print(f"📜 Need {max_posts} posts, scrolling to load more...")
+                soup = self._scroll_and_load_more(max_posts)
+                post_links = soup.find_all('a', href=lambda x: x and '/discuss/post/' in x)
+                print(f"📊 Found {len(post_links)} post links after scrolling")
             
             # Extract individual post containers
             processed_containers = set()

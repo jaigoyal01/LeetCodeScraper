@@ -158,6 +158,7 @@ def mock_scraper_args():
     args = Mock()
     args.max_posts = 10
     args.category = 'all'
+    args.categories = None
     args.keywords = None
     args.exclude_keywords = None
     args.author = None
@@ -171,4 +172,54 @@ def mock_scraper_args():
     args.output_prefix = None
     args.verbose = False
     args.headless = True
+    args.scrape_method = 'auto'
+    args.use_db = False
+    args.db_only = False
+    args.force_rescrape = False
+    args.incremental = False
+    args.tag = False
+    args.company = None
+    args.ai_extract = False
+    args.summarize_company = None
+    args.summarize_all = False
+    args.ai_model = 'gpt-4o-mini'
     return args
+
+
+@pytest.fixture
+def mock_db_client():
+    """Mock database client for testing"""
+    client = Mock()
+    client.upsert_post = Mock(return_value='new')
+    client.batch_upsert_posts = Mock(return_value={'new': 2, 'updated': 0, 'skipped': 1})
+    client.get_existing_post_ids = Mock(return_value=set())
+    client.is_post_scraped = Mock(return_value=False)
+    client.create_scrape_run = Mock(return_value='test-run-id')
+    client.complete_scrape_run = Mock()
+    client.store_tags = Mock()
+    client.store_ai_extraction = Mock()
+    return client
+
+
+@pytest.fixture
+def sample_post_with_content():
+    """A single post with complete content for AI/tagging tests."""
+    return {
+        "url": "https://leetcode.com/discuss/post/7577739/tcs-interview-delhi-digital/",
+        "title": "Tcs interview delhi digital",
+        "author": "Anonymous User",
+        "timestamp": "an hour ago",
+        "votes": "4",
+        "comments": "1",
+        "views": "94",
+        "preview_content": "TCS interview experience",
+        "complete_content": (
+            "My interview was on 13 Feb 2026. This opportunity came from CodeVita. "
+            "Q1 - Tell me about yourself. "
+            "Q2 - Given a string, convert all uppercase to lowercase. "
+            "Q3 - Given a string, return all characters with freq > 1. "
+            "Then a simple SQL question. Overall easy difficulty."
+        ),
+        "content_length": 250,
+        "source_category": "interview-question",
+    }
