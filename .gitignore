@@ -98,3 +98,6 @@ debug/
 
 # Chrome driver logs
 chromedriver.log
+
+# Claude Code
+.claude/

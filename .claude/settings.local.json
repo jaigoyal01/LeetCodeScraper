@@ -21,7 +21,8 @@
       "mcp__plugin_chrome-devtools-mcp_chrome-devtools__close_page",
       "Bash(du:*)",
       "Bash(find:*)",
-      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest:*)"
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest:*)",
+      "Bash(PYTHONIOENCODING=utf-8 SUPABASE_URL=https://gqlqthgvzroullenkbif.supabase.co SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdxbHF0aGd2enJvdWxsZW5rYmlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEwMzkzOTUsImV4cCI6MjA4NjYxNTM5NX0.gX5EOwzGk_1S4wVPzj8pWcmaDGAKGFHCQ5_TsTx_r3s .venv/Scripts/python:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
